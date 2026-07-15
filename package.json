@@ -1,0 +1,29 @@
+{
+  "name": "ado-agent",
+  "version": "1.0.0",
+  "description": "AI-powered Azure DevOps Automation Agent — converts project planning documents into Azure DevOps work items using Gemini LLM and Azure DevOps MCP tools",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "keywords": [
+    "azure-devops",
+    "mcp",
+    "ai-agent",
+    "gemini",
+    "work-items",
+    "automation"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.0",
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "chalk": "^5.4.1",
+    "dotenv": "^16.5.0",
+    "mammoth": "^1.9.0",
+    "pdf-parse": "^1.1.1"
+  }
+}
