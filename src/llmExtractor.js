@@ -116,9 +116,22 @@ const extractionSchema = {
         },
         required: ['name']
       }
+    },
+    wikis: {
+      type: SchemaType.ARRAY,
+      description: 'Array of Wiki pages to create',
+      items: {
+        type: SchemaType.OBJECT,
+        properties: {
+          title: { type: SchemaType.STRING, description: 'Wiki page title' },
+          content: { type: SchemaType.STRING, description: 'Wiki page markdown content' },
+          path: { type: SchemaType.STRING, description: 'Wiki page path (e.g. /Overview/Architecture)', nullable: true }
+        },
+        required: ['title', 'content']
+      }
     }
   },
-  required: ['workItems', 'repositories', 'pipelines', 'testPlans']
+  required: ['workItems', 'repositories', 'pipelines', 'testPlans', 'wikis']
 };
 
 /**
@@ -191,7 +204,7 @@ export async function extractWorkItems(documentText) {
     },
   });
 
-  const prompt = `Analyze the following project planning document and extract ALL work items, repositories, pipelines, and test plans.
+  const prompt = `Analyze the following project planning document and extract ALL work items, repositories, pipelines, test plans, and wikis.
 
 --- DOCUMENT START ---
 ${documentText}
@@ -217,6 +230,7 @@ Extract every actionable item and create a complete Agile work item hierarchy. E
       const repositories = parsed.repositories || [];
       const pipelines = parsed.pipelines || [];
       const testPlans = parsed.testPlans || [];
+      const wikis = parsed.wikis || [];
 
       if (!Array.isArray(workItems)) {
         throw new Error('Gemini returned an invalid work items array');
@@ -225,10 +239,10 @@ Extract every actionable item and create a complete Agile work item hierarchy. E
       // Validate and clean up work items
       workItems = validateWorkItems(workItems);
 
-      console.log(chalk.green(`✅ Extracted ${workItems.length} work items, ${repositories.length} repos, ${pipelines.length} pipelines, ${testPlans.length} test plans`));
+      console.log(chalk.green(`✅ Extracted ${workItems.length} work items, ${repositories.length} repos, ${pipelines.length} pipelines, ${testPlans.length} test plans, ${wikis.length} wiki pages`));
       logWorkItemSummary(workItems);
 
-      return { workItems, repositories, pipelines, testPlans };
+      return { workItems, repositories, pipelines, testPlans, wikis };
     } catch (err) {
       const isRetryable = err.message.includes('503') ||
                           err.message.includes('429') ||

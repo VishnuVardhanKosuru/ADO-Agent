@@ -1,7 +1,8 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import chalk from 'chalk';
 import config from './config.js';
+import { getAccessToken } from './auth.js';
 
 /**
  * MCP Client for Azure DevOps.
@@ -16,19 +17,20 @@ export class AdoMcpClient {
   }
 
   /**
-   * Connect to the Azure DevOps MCP server.
-   * Spawns the server as a child process via npx.
+   * Connect to the Remote Azure DevOps MCP server.
    */
   async connect() {
-    console.log(chalk.blue('🔌 Connecting to Azure DevOps MCP server...'));
+    console.log(chalk.blue('🔌 Connecting to Azure DevOps Remote MCP server...'));
 
-    this.transport = new StdioClientTransport({
-      command: config.npxCommand,
-      args: ['-y', '@azure-devops/mcp', config.organization, '--authentication', 'pat'],
-      env: {
-        ...process.env,
-        PERSONAL_ACCESS_TOKEN: config.pat,
-      },
+    const token = await getAccessToken(config);
+    const mcpUrl = new URL(config.mcpServerUrl);
+
+    this.transport = new StreamableHTTPClientTransport(mcpUrl, {
+      requestInit: {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      }
     });
 
     this.client = new Client(
@@ -174,27 +176,29 @@ export class AdoMcpClient {
   }
 
   /**
-   * Link existing work items with parent-child relationships using wit_work_items_link.
+   * Link existing work items with parent-child relationships using wit_work_item_link_write.
    *
-   * The MCP tool `wit_work_items_link` expects:
+   * The MCP tool `wit_work_item_link_write` expects:
+   *   - action: 'link'
    *   - project: string
-   *   - updates: array of { id, linkToId, type, comment? }
+   *   - id: childId
+   *   - linkToId: parentId
+   *   - linkType: 'parent'
    *
    * @param {string} project - Project name
    * @param {number} parentId - Parent work item ID
    * @param {number[]} childIds - Array of child work item IDs
    */
   async linkParentChild(project, parentId, childIds) {
-    const updates = childIds.map(childId => ({
-      id: childId,
-      linkToId: parentId,
-      type: 'parent',
-    }));
-
-    await this.callTool('wit_work_items_link', {
-      project: project,
-      updates: updates,
-    });
+    for (const childId of childIds) {
+      await this.callTool('wit_work_item_link_write', {
+        action: 'link',
+        project: project,
+        id: childId,
+        linkToId: parentId,
+        linkType: 'parent',
+      });
+    }
   }
 
   /**
@@ -318,8 +322,13 @@ export class AdoMcpClient {
         repositoryId: repoGuid,
         repositoryName: targetRepoName
       }, 1);
+      console.log(chalk.green(`   ✅ Created Pipeline "${name}"`));
     } catch (err) {
-      console.log(chalk.yellow(`   ⚠️  Pipeline creation failed or needs manual config: ${err.message}`));
+      if (err.message.includes('already exists')) {
+        console.log(chalk.green(`   ✅ Pipeline "${name}" already exists.`));
+      } else {
+        console.log(chalk.yellow(`   ⚠️  Pipeline creation failed or needs manual config: ${err.message}`));
+      }
     }
   }
 
@@ -339,24 +348,31 @@ export class AdoMcpClient {
     // The PAT may be stored as either:
     //   1. Already base64-encoded ("user:token" → base64) — use directly
     //   2. A raw PAT string — needs base64(":rawPAT") encoding
-    let auth;
-    try {
-      const decoded = Buffer.from(cfg.pat, 'base64').toString('utf-8');
-      if (decoded.includes(':') && !decoded.includes(' ')) {
-        // Already base64-encoded in "user:token" format — use as-is
-        auth = cfg.pat;
-      } else {
-        auth = Buffer.from(`:${cfg.pat}`).toString('base64');
+    let authHeader;
+
+    if (cfg.pat) {
+      try {
+        const decoded = Buffer.from(cfg.pat, 'base64').toString('utf-8');
+        if (decoded.includes(':') && !decoded.includes(' ')) {
+          // Already base64-encoded in "user:token" format — use as-is
+          authHeader = `Basic ${cfg.pat}`;
+        } else {
+          authHeader = `Basic ${Buffer.from(`:${cfg.pat}`).toString('base64')}`;
+        }
+      } catch {
+        // Not valid base64, treat as raw PAT
+        authHeader = `Basic ${Buffer.from(`:${cfg.pat}`).toString('base64')}`;
       }
-    } catch {
-      // Not valid base64, treat as raw PAT
-      auth = Buffer.from(`:${cfg.pat}`).toString('base64');
+    } else {
+       // Use Entra ID token as primary auth if PAT is absent
+       const token = await getAccessToken(cfg);
+       authHeader = `Bearer ${token}`;
     }
 
     const response = await fetch(url, {
       ...options,
       headers: {
-        'Authorization': `Basic ${auth}`,
+        'Authorization': authHeader,
         ...(options.headers || {}),
       },
     });
@@ -441,10 +457,48 @@ export class AdoMcpClient {
         body: JSON.stringify({ name: name })
       });
 
+      console.log(chalk.green(`   ✅ Created Repository "${name}"`));
       return data.id || null;
     } catch (err) {
+      if (err.message.includes('already exists') || err.message.includes('409')) {
+        console.log(chalk.green(`   ✅ Repository "${name}" already exists.`));
+        return await this.resolveRepositoryId(project, name);
+      }
       console.log(chalk.yellow(`   ⚠️  Repository creation failed: ${err.message}`));
       return null;
+    }
+  }
+
+  /**
+   * Creates a wiki page via REST API (since MCP doesn't support it yet).
+   *
+   * @param {string} project - Project name
+   * @param {string} title - Wiki page title
+   * @param {string} content - Markdown content
+   * @param {string} [path] - Wiki page path (optional)
+   */
+  async createWikiPage(project, title, content, path) {
+    try {
+      const { default: cfg } = await import('./config.js');
+      // Default project wiki identifier is often <project>.wiki
+      const wikiId = `${project}.wiki`;
+      const pagePath = path || `/${title.replace(/[^a-zA-Z0-9 -]/g, '')}`;
+      
+      const url = `https://dev.azure.com/${cfg.organization}/${encodeURIComponent(project)}/_apis/wiki/wikis/${encodeURIComponent(wikiId)}/pages?path=${encodeURIComponent(pagePath)}&api-version=7.1`;
+
+      await this._adoFetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: content })
+      });
+
+      console.log(chalk.green(`   ✅ Created Wiki page "${title}"`));
+    } catch (err) {
+      if (err.message.includes('409') || err.message.includes('already exists')) {
+        console.log(chalk.green(`   ✅ Wiki page "${title}" already exists.`));
+      } else {
+        console.log(chalk.yellow(`   ⚠️  Wiki page creation failed: ${err.message}`));
+      }
     }
   }
 }

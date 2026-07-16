@@ -12,9 +12,9 @@ The system operates in a linear pipeline across several distinct phases.
 1. **Parsing Document**: The CLI (`index.js`) calls the orchestrator (`agent.js`), which relies on `documentParser.js` to read the raw file (PDF, DOCX, MD, TXT) and extract plain text.
 2. **Extracting Work Items**: `llmExtractor.js` sends the plain text to Gemini 2.5/3.5 Flash using a strict JSON schema (OpenAPI 3.0 format) to extract Repositories, Pipelines, Test Plans, and a hierarchical list of Work Items.
 3. **Building Execution Plan**: `executionPlanner.js` topologically sorts the extracted work items so parent items (like Epics) are created before their children (like Features or Stories).
-4. **Connecting to Azure DevOps**: Spawns the `@azure-devops/mcp` server locally via `npx` using stdio transport.
-5. **Creating Additional Artifacts**: `mcpClient.js` provisions Repositories via REST API (since MCP lacks repo creation), and creates Pipelines and Test Plans using MCP tools.
-6. **Creating Work Items**: Iterates through the sorted execution plan, creating Work Items via MCP and then linking them together into a parent-child hierarchy.
+4. **Connecting to Azure DevOps**: Connects to the Remote Azure DevOps MCP Server (`mcp.dev.azure.com`) via `StreamableHTTPClientTransport`, authenticating securely with Microsoft Entra ID.
+5. **Creating Additional Artifacts**: `mcpClient.js` provisions Repositories via REST API (bypassing MCP for this specific tool), and creates Pipelines and Test Plans using remote MCP tools.
+6. **Creating Work Items**: Iterates through the sorted execution plan, creating Work Items via remote MCP and then linking them together into a parent-child hierarchy.
 
 ---
 
@@ -23,15 +23,21 @@ The system operates in a linear pipeline across several distinct phases.
 ### `src/index.js`
 **Purpose**: The CLI Entry Point.
 - Parses command-line arguments (e.g., `--project`, `--debug`).
-- Displays the welcome banner and configuration details.
+- Displays the welcome banner and configuration details (including the auth mode).
 - Validates that the input document exists and required environment variables (from `.env`) are loaded.
 - Invokes the main orchestrator: `runAgent(documentPath, project)`.
 
 ### `src/config.js`
 **Purpose**: Environment variable management.
 - Loads the `.env` file from the project root.
-- Validates that critical secrets (`PERSONAL_ACCESS_TOKEN`, `GEMINI_API_KEY`, `ADO_ORGANIZATION`) are present.
-- Exports a clean `config` object used by the rest of the application.
+- Validates that critical secrets (`GEMINI_API_KEY`, `ADO_ORGANIZATION`) are present, as well as checking for Microsoft Entra ID variables.
+- Exports a clean `config` object used by the rest of the application, including the remote MCP server URL.
+
+### `src/auth.js`
+**Purpose**: Microsoft Entra ID Token Management.
+- Uses `@azure/identity` to acquire OAuth bearer tokens.
+- Supports both headless service principal authentication (`ClientSecretCredential`) and developer workstation autodetect (`DefaultAzureCredential`).
+- Handles automatic caching and refreshing of access tokens scoped to the Azure DevOps resource ID.
 
 ### `src/documentParser.js`
 **Purpose**: Extracting plain text from various document formats.
@@ -60,14 +66,14 @@ The system operates in a linear pipeline across several distinct phases.
 
 ### `src/mcpClient.js`
 **Purpose**: Interacting with Azure DevOps.
-- Connects to the local Azure DevOps MCP Server via `StdioClientTransport`.
+- Connects to the Remote Azure DevOps MCP Server via `StreamableHTTPClientTransport`, passing Microsoft Entra ID bearer tokens in the authorization header.
 - Exposes high-level methods to interact with ADO:
   - `createWorkItem()`: Uses `wit_create_work_item`. Includes intelligent fallbacks (e.g., if a user doesn't exist, it retries without the assignment; if a work item type like 'Feature' isn't supported by the ADO project process, it falls back to 'Issue').
   - `linkParentChild()`: Uses `wit_work_items_link`.
   - `createPipeline()`: Uses `pipelines_create_pipeline`.
   - `createTestPlan()`: Uses `testplan_create_test_plan`.
 - **REST API Fallback**: The MCP server currently lacks a tool for Repository creation. `mcpClient.js` implements `createRepository()` and an internal `_adoFetch()` helper that uses standard HTTP requests to the ADO REST API.
-  - *Note*: `_adoFetch` includes logic to detect if the PAT in the `.env` file is raw or already base64-encoded, preventing double-encoding errors.
+  - *Note*: `_adoFetch` attempts to use the Entra ID bearer token first. It retains PAT fallback support to avoid breaking existing users.
 
 ### `src/agent.js`
 **Purpose**: The central orchestrator.

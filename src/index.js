@@ -53,7 +53,10 @@ ${chalk.bold('Examples:')}
   node src/index.js ./plan.pdf -p "Web Portal"
 
 ${chalk.bold('Environment Variables (.env):')}
-  PERSONAL_ACCESS_TOKEN   Azure DevOps PAT (required)
+  AZURE_TENANT_ID         Entra ID Tenant ID (optional for local dev)
+  AZURE_CLIENT_ID         Entra ID App Client ID (optional for local dev)
+  AZURE_CLIENT_SECRET     Entra ID App Secret (optional for local dev)
+  PERSONAL_ACCESS_TOKEN   Azure DevOps PAT (optional fallback for REST API)
   GEMINI_API_KEY          Google Gemini API key (required)
   ADO_ORGANIZATION        Azure DevOps organization (required)
   ADO_PROJECT             Default project name (optional)
@@ -100,10 +103,20 @@ if (!project) {
 }
 
 // ─── Display Configuration ───────────────────────────────────────────
+let authMode = (config.azureTenantId && config.azureClientId) 
+  ? 'Entra ID (Service Principal)' 
+  : 'Entra ID (Auto-detect)';
+
+if (config.pat) {
+  authMode += ' + PAT (REST API Fallback)';
+}
+
 console.log(chalk.dim(`   Organization : ${config.organization}`));
 console.log(chalk.dim(`   Project      : ${project}`));
 console.log(chalk.dim(`   Document     : ${resolvedPath}`));
 console.log(chalk.dim(`   Model        : ${config.geminiModel}`));
+console.log(chalk.dim(`   MCP Server   : ${config.mcpServerUrl}`));
+console.log(chalk.dim(`   Auth Mode    : ${authMode}`));
 console.log('');
 
 // ─── Run Agent ────────────────────────────────────────────────────────
