@@ -286,22 +286,124 @@ export class AdoMcpClient {
   }
 
   /**
-   * Creates a pipeline via MCP tool
+   * Creates a pipeline via MCP tool.
+   *
+   * @param {string} project - Project name
+   * @param {string} name - Pipeline name
+   * @param {string} folder - Folder path
+   * @param {string} yamlPath - Path to YAML file in the repo
+   * @param {string} repositoryName - Name of the repository
+   * @param {string} [repositoryId] - GUID of the repository (if already known)
    */
-  async createPipeline(project, name, folder, yamlPath, repositoryName) {
+  async createPipeline(project, name, folder, yamlPath, repositoryName, repositoryId) {
     try {
-      const targetRepo = repositoryName || project; // Default to project name if none provided
+      const targetRepoName = repositoryName || project;
+      let repoGuid = repositoryId;
+
+      // If we don't have a GUID, resolve the repo name to its GUID via REST API
+      if (!repoGuid) {
+        repoGuid = await this.resolveRepositoryId(project, targetRepoName);
+      }
+
+      if (!repoGuid) {
+        throw new Error(`Could not resolve repository "${targetRepoName}" to a GUID. Ensure the repository exists in the project.`);
+      }
+
       await this.callTool('pipelines_create_pipeline', {
         project: project,
         name: name,
         folder: folder || '\\',
         yamlPath: yamlPath || 'azure-pipelines.yml',
         repositoryType: 'AzureReposGit',
-        repositoryId: targetRepo,
-        repositoryName: targetRepo
+        repositoryId: repoGuid,
+        repositoryName: targetRepoName
       }, 1);
     } catch (err) {
       console.log(chalk.yellow(`   ⚠️  Pipeline creation failed or needs manual config: ${err.message}`));
+    }
+  }
+
+  /**
+   * Makes an authenticated Azure DevOps REST API call with safe response handling.
+   * Handles the common Azure DevOps pitfall where a 203 status returns an HTML
+   * login page instead of JSON (when the PAT lacks required scopes).
+   *
+   * @param {string} url - Full API URL
+   * @param {Object} [options] - Fetch options (method, body, etc.)
+   * @returns {Promise<Object>} Parsed JSON response
+   * @throws {Error} On non-success status, non-JSON response, or network errors
+   */
+  async _adoFetch(url, options = {}) {
+    const { default: cfg } = await import('./config.js');
+
+    // The PAT may be stored as either:
+    //   1. Already base64-encoded ("user:token" → base64) — use directly
+    //   2. A raw PAT string — needs base64(":rawPAT") encoding
+    let auth;
+    try {
+      const decoded = Buffer.from(cfg.pat, 'base64').toString('utf-8');
+      if (decoded.includes(':') && !decoded.includes(' ')) {
+        // Already base64-encoded in "user:token" format — use as-is
+        auth = cfg.pat;
+      } else {
+        auth = Buffer.from(`:${cfg.pat}`).toString('base64');
+      }
+    } catch {
+      // Not valid base64, treat as raw PAT
+      auth = Buffer.from(`:${cfg.pat}`).toString('base64');
+    }
+
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        'Authorization': `Basic ${auth}`,
+        ...(options.headers || {}),
+      },
+    });
+
+    // Azure DevOps returns 203 with an HTML login page when the PAT
+    // doesn't have the required scope — treat it as an auth error.
+    if (response.status === 203) {
+      throw new Error(
+        `HTTP 203 (Non-Authoritative) — the PAT may lack the required scope (e.g. Code Read/Write). ` +
+        `Azure DevOps returned a login page instead of JSON.`
+      );
+    }
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`HTTP ${response.status}: ${errorText}`);
+    }
+
+    // Verify the response is actually JSON before parsing
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      const bodyPreview = (await response.text()).substring(0, 200);
+      throw new Error(
+        `Expected JSON response but got "${contentType}". Body preview: ${bodyPreview}`
+      );
+    }
+
+    return response.json();
+  }
+
+  /**
+   * Resolves a repository name to its GUID via the Azure DevOps REST API.
+   *
+   * @param {string} project - Project name
+   * @param {string} repoName - Repository name to look up
+   * @returns {Promise<string|null>} Repository GUID, or null if not found
+   */
+  async resolveRepositoryId(project, repoName) {
+    try {
+      const { default: cfg } = await import('./config.js');
+      const url = `https://dev.azure.com/${cfg.organization}/${encodeURIComponent(project)}/_apis/git/repositories/${encodeURIComponent(repoName)}?api-version=7.1`;
+
+      const data = await this._adoFetch(url, { method: 'GET' });
+      return data.id || null;
+    } catch (err) {
+      console.log(chalk.yellow(`   ⚠️  Repository lookup failed for "${repoName}": ${err.message}`));
+      return null;
     }
   }
 
@@ -322,33 +424,27 @@ export class AdoMcpClient {
   }
 
   /**
-   * Creates a repository via REST API (since MCP doesn't support it yet)
+   * Creates a repository via REST API (since MCP doesn't support it yet).
+   *
+   * @param {string} project - Project name
+   * @param {string} name - Repository name
+   * @returns {Promise<string|null>} The GUID of the created repository, or null on failure
    */
   async createRepository(project, name) {
     try {
-      // Import config dynamically to avoid circular dependencies
-      const { default: config } = await import('./config.js');
-      const auth = Buffer.from(`:${config.pat}`).toString('base64');
-      const url = `https://dev.azure.com/${config.organization}/${project}/_apis/git/repositories?api-version=7.1`;
-      
-      const response = await fetch(url, {
+      const { default: cfg } = await import('./config.js');
+      const url = `https://dev.azure.com/${cfg.organization}/${encodeURIComponent(project)}/_apis/git/repositories?api-version=7.1`;
+
+      const data = await this._adoFetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Basic ${auth}`
-        },
-        body: JSON.stringify({
-          name: name,
-          project: { name: project }
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name })
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`HTTP ${response.status}: ${errorText}`);
-      }
+      return data.id || null;
     } catch (err) {
       console.log(chalk.yellow(`   ⚠️  Repository creation failed: ${err.message}`));
+      return null;
     }
   }
 }

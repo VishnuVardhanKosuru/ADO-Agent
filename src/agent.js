@@ -50,15 +50,22 @@ export async function runAgent(documentPath, project) {
     console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
     let artifactsCreated = 0;
+    // Map of repo name → GUID so pipelines can reference repos by ID
+    const repoIdMap = new Map();
+
     for (const repo of repositories) {
       console.log(chalk.white(`   Creating 📦 [Repository] "${repo.name}"...`));
-      await mcpClient.createRepository(project, repo.name);
+      const repoId = await mcpClient.createRepository(project, repo.name);
+      if (repoId) {
+        repoIdMap.set(repo.name, repoId);
+      }
       artifactsCreated++;
     }
 
     for (const pipe of pipelines) {
       console.log(chalk.white(`   Creating 🚀 [Pipeline] "${pipe.name}"...`));
-      await mcpClient.createPipeline(project, pipe.name, pipe.folder, pipe.yamlPath, pipe.repositoryName);
+      const repoGuid = repoIdMap.get(pipe.repositoryName) || null;
+      await mcpClient.createPipeline(project, pipe.name, pipe.folder, pipe.yamlPath, pipe.repositoryName, repoGuid);
       artifactsCreated++;
     }
 

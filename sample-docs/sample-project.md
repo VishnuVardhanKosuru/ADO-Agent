@@ -1,86 +1,315 @@
-# E-Commerce Platform Modernization
+```md
+# Project: Customer Engagement Platform Modernization
 
-## Project Overview
-We are modernizing our legacy e-commerce platform to a modern microservices architecture. The project involves rebuilding the frontend with React, migrating the backend to Node.js microservices, and moving from a monolithic SQL database to a distributed data architecture.
-
-## Timeline
-- Sprint 1 (Weeks 1-2): Foundation & Authentication
-- Sprint 2 (Weeks 3-4): Product Catalog & Search
-- Sprint 3 (Weeks 5-6): Shopping Cart & Checkout
-- Sprint 4 (Weeks 7-8): Order Management & Notifications
-
-## Team
-- Sarah Chen — Frontend Lead
-- Alex Rodriguez — Backend Lead
-- Priya Patel — DevOps Engineer
-- James Wilson — QA Lead
+## Overview
+We are modernizing our Customer Engagement Platform by migrating legacy services into cloud-native microservices, strengthening CI/CD automation, improving testing coverage, and streamlining engineering workflows. This initiative focuses on scalability, reliability, security, and faster release cycles.
 
 ---
 
-## Requirements
+# 1. Source Control (Repositories)
 
-### 1. User Authentication & Authorization
+Create the following repositories to support the new architecture:
 
-Users need to be able to register, login, and manage their accounts securely. We need OAuth2 integration with Google and GitHub, plus traditional email/password auth. Two-factor authentication should be available for all users.
+- **`customer-profile-service`**: .NET 8 microservice responsible for customer profile management.
+- **`notification-service`**: Node.js microservice for email, SMS, and push notifications.
+- **`loyalty-rewards-service`**: Java Spring Boot service for loyalty points and reward calculations.
+- **`api-gateway-service`**: API Gateway for routing requests across all backend services.
+- **`audit-log-service`**: Go-based service responsible for centralized audit logging.
 
-The system must support role-based access control (RBAC) with at least three roles: Customer, Seller, and Admin. Session management should use JWT tokens with a 24-hour expiration and refresh token rotation.
+---
 
-**Bugs to fix from legacy system:**
-- Login page crashes on Safari when password contains special characters
-- Users report being logged out randomly after exactly 2 hours (session timeout misconfiguration)
+# 2. CI/CD (Pipelines)
 
-### 2. Product Catalog
+Create the following Azure DevOps pipelines.
 
-The product catalog needs to support hierarchical categories (up to 4 levels deep), product variants (size, color, material), and rich media (images, videos, 360-degree views). Each product should have:
-- SKU, title, description (supports markdown)
-- Multiple pricing tiers (retail, wholesale, member)
-- Inventory tracking with low-stock alerts
-- Product reviews and ratings (1-5 stars)
+### Continuous Integration
 
-Search functionality should include full-text search with fuzzy matching, faceted filtering (category, price range, brand, rating), and autocomplete suggestions. Search results should load within 200ms.
+- **`customer-profile-ci`**
+  - Folder: `\CI`
+  - YAML Path: `azure-pipelines.yml`
 
-### 3. Shopping Cart & Checkout
+- **`notification-ci`**
+  - Folder: `\CI`
+  - YAML Path: `azure-pipelines.yml`
 
-The shopping cart must persist across sessions (stored server-side for logged-in users, localStorage for guests). Users should be able to:
-- Add/remove items with quantity control
-- Apply coupon codes and discount rules
-- See real-time price calculations including tax and shipping
-- Save cart as wishlist
-- Share cart via link
+- **`loyalty-ci`**
+  - Folder: `\CI`
+  - YAML Path: `azure-pipelines.yml`
 
-Checkout process should support:
-- Guest checkout without registration
-- Multiple shipping addresses
-- Payment integration with Stripe, PayPal, and Apple Pay
-- Order summary with itemized breakdown
-- Email confirmation upon successful order
+- **`audit-log-ci`**
+  - Folder: `\CI`
+  - YAML Path: `azure-pipelines.yml`
 
-### 4. Order Management
+---
 
-Sellers need a dashboard to manage orders with the following capabilities:
-- View incoming orders with filtering and sorting
-- Update order status (Pending → Processing → Shipped → Delivered)
-- Generate shipping labels (integration with FedEx and UPS APIs)
-- Process returns and refunds
-- Export order reports in CSV and PDF formats
+### Continuous Deployment
 
-Customers should be able to track their orders in real-time with push notifications for status changes.
+- **`customer-profile-dev-deploy`**
+  - Folder: `\Deploy\Development`
+  - YAML Path: `deploy-dev.yml`
 
-### 5. Admin Dashboard
+- **`customer-profile-prod-deploy`**
+  - Folder: `\Deploy\Production`
+  - YAML Path: `deploy-prod.yml`
 
-The admin panel should provide:
-- User management (create, suspend, delete accounts)
-- Product approval workflow for seller-submitted products
-- Sales analytics with charts (daily revenue, top products, conversion rates)
-- System health monitoring
-- Content management for homepage banners and promotions
+- **`notification-aks-deploy`**
+  - Folder: `\Deploy`
+  - YAML Path: `deploy.yml`
 
-### 6. Performance & Infrastructure
+- **`loyalty-service-deploy`**
+  - Folder: `\Deploy`
+  - YAML Path: `deploy.yml`
 
-- All API responses must be under 500ms (p95)
-- The system should handle 10,000 concurrent users
-- Set up CI/CD pipeline with GitHub Actions
-- Deploy to Azure Kubernetes Service (AKS)
-- Implement centralized logging with ELK stack
-- Set up monitoring dashboards with Grafana
-- Database should be PostgreSQL for transactional data, Redis for caching, and Elasticsearch for search
+- **`audit-log-deploy`**
+  - Folder: `\Deploy`
+  - YAML Path: `deploy.yml`
+
+---
+
+### Infrastructure Pipelines
+
+- **`terraform-plan-pipeline`**
+  - Folder: `\Infrastructure`
+  - YAML Path: `terraform-plan.yml`
+
+- **`terraform-apply-pipeline`**
+  - Folder: `\Infrastructure`
+  - YAML Path: `terraform-apply.yml`
+
+- **`aks-cluster-maintenance`**
+  - Folder: `\Infrastructure`
+  - YAML Path: `maintenance.yml`
+
+---
+
+### Security & Compliance Pipelines
+
+- **`dependency-vulnerability-scan`**
+  - Folder: `\Security`
+  - YAML Path: `dependency-scan.yml`
+
+- **`container-security-scan`**
+  - Folder: `\Security`
+  - YAML Path: `container-scan.yml`
+
+- **`license-compliance-check`**
+  - Folder: `\Security`
+  - YAML Path: `license-check.yml`
+
+- **`secret-detection-pipeline`**
+  - Folder: `\Security`
+  - YAML Path: `secret-scan.yml`
+
+---
+
+### Quality Pipelines
+
+- **`integration-test-pipeline`**
+  - Folder: `\Testing`
+  - YAML Path: `integration-tests.yml`
+
+- **`performance-test-pipeline`**
+  - Folder: `\Testing`
+  - YAML Path: `performance-tests.yml`
+
+- **`load-test-pipeline`**
+  - Folder: `\Testing`
+  - YAML Path: `load-tests.yml`
+
+- **`api-regression-pipeline`**
+  - Folder: `\Testing`
+  - YAML Path: `regression.yml`
+
+---
+
+# 3. Quality Assurance (Test Plans)
+
+Create the following Azure Test Plans.
+
+### Customer Engagement Release Plan
+- Iteration: `Velocity`
+- Area Path: `CustomerPlatform`
+
+### API Regression Test Plan
+- Iteration: `Velocity`
+- Area Path: `API`
+
+### Notification Service Validation
+- Iteration: `Velocity`
+- Area Path: `Messaging`
+
+### Performance & Scalability Plan
+- Iteration: `Velocity`
+- Area Path: `Performance`
+
+### Disaster Recovery Validation
+- Iteration: `Velocity`
+- Area Path: `Infrastructure`
+
+---
+
+# 4. Backlog (Work Items)
+
+## Epic: Customer Engagement Platform Modernization
+
+This epic tracks the migration of customer-facing capabilities to a scalable cloud-native architecture.
+
+---
+
+## Feature: Customer Profile Service
+
+### User Story
+
+As a customer, I want my profile information to be updated instantly across all applications so that my account remains consistent.
+
+- Priority: 1
+- Story Points: 8
+
+Acceptance Criteria
+
+- Profile updates synchronize across all services.
+- API latency remains below 200 ms.
+- Authentication uses Azure AD.
+- Audit logs are generated for profile updates.
+
+Tasks
+
+- Create REST API endpoints.
+- Configure Azure Key Vault integration.
+- Implement JWT authentication.
+- Create Dockerfile.
+- Build Kubernetes deployment manifests.
+- Add unit tests.
+- Configure health probes.
+
+Bug
+
+- Customer address updates occasionally overwrite phone numbers.
+
+---
+
+## Feature: Notification Service
+
+### User Story
+
+As a customer, I want to receive notifications immediately after important account events.
+
+- Priority: 1
+- Story Points: 13
+
+Acceptance Criteria
+
+- Email delivery success exceeds 99%.
+- SMS retry logic implemented.
+- Push notifications support Android and iOS.
+
+Tasks
+
+- Integrate SendGrid.
+- Integrate Twilio.
+- Implement retry queue.
+- Configure dead-letter queue.
+- Create Helm chart.
+- Configure autoscaling.
+
+Bug
+
+- Duplicate email notifications are occasionally generated.
+
+---
+
+## Feature: Loyalty Rewards Service
+
+### User Story
+
+As a customer, I want loyalty points to be updated immediately after each purchase.
+
+- Priority: 2
+- Story Points: 8
+
+Tasks
+
+- Implement reward calculation engine.
+- Configure Redis caching.
+- Integrate transaction events.
+- Create scheduled reconciliation job.
+- Build REST endpoints.
+
+Bug
+
+- Reward points become negative after cancelled orders.
+
+---
+
+## Feature: API Gateway
+
+### User Story
+
+As an application, I want all requests routed through a centralized API gateway.
+
+- Priority: 2
+- Story Points: 5
+
+Tasks
+
+- Configure routing rules.
+- Implement rate limiting.
+- Configure OAuth authentication.
+- Enable request logging.
+- Configure response caching.
+
+Bug
+
+- Gateway returns intermittent HTTP 502 responses under heavy load.
+
+---
+
+## Feature: Audit Logging
+
+### User Story
+
+As a security administrator, I want every critical operation logged for compliance.
+
+- Priority: 3
+- Story Points: 5
+
+Tasks
+
+- Implement centralized logging.
+- Store logs in Azure Monitor.
+- Configure log retention.
+- Build search API.
+- Configure dashboards.
+
+Bug
+
+- Some failed login attempts are missing from audit records.
+
+---
+
+## Epic: Cloud Infrastructure Automation
+
+### Feature: Kubernetes Platform
+
+#### User Story
+
+As a DevOps engineer, I want Kubernetes infrastructure fully automated using Infrastructure as Code.
+
+- Priority: 1
+- Story Points: 13
+
+Tasks
+
+- Create Terraform modules.
+- Configure AKS node pools.
+- Enable Azure Monitor.
+- Configure Horizontal Pod Autoscaler.
+- Configure Vertical Pod Autoscaler.
+- Configure Ingress Controller.
+- Enable Workload Identity.
+- Configure backup policies.
+
+Bug
+
+- Worker nodes occasionally fail to join the AKS cluster after upgrades.
+```
