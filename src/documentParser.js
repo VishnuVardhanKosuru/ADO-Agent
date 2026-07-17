@@ -20,7 +20,7 @@ export async function parseDocument(filePath) {
   }
 
   const ext = path.extname(absolutePath).toLowerCase();
-  console.log(chalk.blue(`📄 Parsing document: ${path.basename(absolutePath)} (${ext})`));
+  console.log(chalk.blue(` Parsing document: ${path.basename(absolutePath)} (${ext})`));
 
   switch (ext) {
     case '.docx':
@@ -55,11 +55,11 @@ async function parseDocx(filePath) {
     if (result.messages && result.messages.length > 0) {
       const warnings = result.messages.filter(m => m.type === 'warning');
       if (warnings.length > 0) {
-        console.log(chalk.yellow(`⚠️  ${warnings.length} warning(s) during DOCX parsing`));
+        console.log(chalk.yellow(`  ${warnings.length} warning(s) during DOCX parsing`));
       }
     }
 
-    console.log(chalk.green(`✅ Extracted ${result.value.length} characters from DOCX`));
+    console.log(chalk.green(` Extracted ${result.value.length} characters from DOCX`));
     return result.value;
   } catch (err) {
     if (err.message.includes('No text content')) throw err;
@@ -81,7 +81,7 @@ async function parsePdf(filePath) {
     }
 
     console.log(
-      chalk.green(`✅ Extracted ${data.text.length} characters from PDF (${data.numpages} pages)`)
+      chalk.green(` Extracted ${data.text.length} characters from PDF (${data.numpages} pages)`)
     );
     return data.text;
   } catch (err) {
@@ -101,7 +101,7 @@ async function parseText(filePath) {
       throw new Error('The file is empty');
     }
 
-    console.log(chalk.green(`✅ Read ${content.length} characters from text file`));
+    console.log(chalk.green(` Read ${content.length} characters from text file`));
     return content;
   } catch (err) {
     if (err.message.includes('empty')) throw err;

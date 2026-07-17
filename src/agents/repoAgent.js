@@ -18,7 +18,7 @@ export class RepoAgent {
 
     let createdCount = 0;
     for (const repo of repositories) {
-      console.log(chalk.white(`   Creating 📦 [Repository] "${repo.name}"...`));
+      console.log(chalk.white(`   Creating  [Repository] "${repo.name}"...`));
       
       const repoId = await this.mcpClient.createRepository(this.project, repo.name);
       

@@ -17,13 +17,13 @@ export class BoardAgent {
     if (!workItems || workItems.length === 0) return { created: 0, linked: 0 };
 
     console.log(chalk.bold.white('\n═══════════════════════════════════════════════'));
-    console.log(chalk.bold.white('  📋 STEP 3.5: Building Execution Plan for Boards'));
+    console.log(chalk.bold.white('   STEP 3.5: Building Execution Plan for Boards'));
     console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
     const { createOps, linkOps } = buildExecutionPlan(workItems);
 
     console.log(chalk.bold.white('\n═══════════════════════════════════════════════'));
-    console.log(chalk.bold.white('  🚀 STEP 5: Creating Work Items in Azure DevOps'));
+    console.log(chalk.bold.white('   STEP 5: Creating Work Items in Azure DevOps'));
     console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
     // Map tempId → real Azure DevOps work item ID
@@ -42,22 +42,22 @@ export class BoardAgent {
         idMap.set(op.tempId, realId);
         successCount++;
 
-        console.log(chalk.green(`   ✅ Created #${realId}: ${op.title}`));
+        console.log(chalk.green(`    Created #${realId}: ${op.title}`));
       } catch (err) {
         failCount++;
-        console.log(chalk.red(`   ❌ Failed to create "${op.title}": ${err.message}`));
+        console.log(chalk.red(`    Failed to create "${op.title}": ${err.message}`));
       }
     }
 
     console.log(
-      chalk.bold.green(`\n   📊 Created: ${successCount}/${createOps.length} work items`) +
+      chalk.bold.green(`\n    Created: ${successCount}/${createOps.length} work items`) +
       (failCount > 0 ? chalk.bold.red(` (${failCount} failed)`) : '')
     );
 
     let linkSuccess = 0;
     if (linkOps.length > 0) {
       console.log(chalk.bold.white('\n═══════════════════════════════════════════════'));
-      console.log(chalk.bold.white('  🔗 STEP 6: Setting Parent-Child Relationships'));
+      console.log(chalk.bold.white('   STEP 6: Setting Parent-Child Relationships'));
       console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
       // Group children by parent for batch linking
@@ -69,7 +69,7 @@ export class BoardAgent {
 
         if (!parentRealId || !childRealId) {
           console.log(
-            chalk.yellow(`   ⚠️  Skipping link: ${linkOp.childTitle} → ${linkOp.parentTitle} (missing IDs)`)
+            chalk.yellow(`     Skipping link: ${linkOp.childTitle} → ${linkOp.parentTitle} (missing IDs)`)
           );
           continue;
         }
@@ -91,18 +91,18 @@ export class BoardAgent {
         try {
           const childIds = children.map(c => c.id);
           const childNames = children.map(c => `#${c.id}`).join(', ');
-          console.log(chalk.white(`   🔗 Linking ${childNames} → parent #${parentId} (${parentTitle})`));
+          console.log(chalk.white(`    Linking ${childNames} → parent #${parentId} (${parentTitle})`));
 
           await this.mcpClient.linkParentChild(this.project, parentId, childIds);
           linkSuccess += children.length;
 
-          console.log(chalk.green(`   ✅ Linked ${children.length} children to #${parentId}`));
+          console.log(chalk.green(`    Linked ${children.length} children to #${parentId}`));
         } catch (err) {
-          console.log(chalk.red(`   ❌ Failed to link children to #${parentId}: ${err.message}`));
+          console.log(chalk.red(`    Failed to link children to #${parentId}: ${err.message}`));
         }
       }
 
-      console.log(chalk.bold.green(`\n   📊 Linked: ${linkSuccess}/${linkOps.length} relationships`));
+      console.log(chalk.bold.green(`\n    Linked: ${linkSuccess}/${linkOps.length} relationships`));
     }
 
     return { created: successCount, linked: linkSuccess };
@@ -110,13 +110,13 @@ export class BoardAgent {
 
   _getIconByType(type) {
     const icons = {
-      'Epic': '🏔️',
-      'Feature': '⭐',
-      'User Story': '📖',
-      'Task': '✏️',
-      'Bug': '🐛',
-      'Test Case': '🧪',
+      'Epic': '',
+      'Feature': '',
+      'User Story': '',
+      'Task': '',
+      'Bug': '',
+      'Test Case': '',
     };
-    return icons[type] || '📌';
+    return icons[type] || '';
   }
 }

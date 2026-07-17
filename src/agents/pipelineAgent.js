@@ -18,7 +18,7 @@ export class PipelineAgent {
 
     let createdCount = 0;
     for (const pipe of pipelines) {
-      console.log(chalk.white(`   Creating 🚀 [Pipeline] "${pipe.name}"...`));
+      console.log(chalk.white(`   Creating  [Pipeline] "${pipe.name}"...`));
       
       const repoGuid = repoIdMap.get(pipe.repositoryName) || null;
       await this.mcpClient.createPipeline(

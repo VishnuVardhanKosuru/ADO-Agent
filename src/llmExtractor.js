@@ -190,7 +190,7 @@ const SYSTEM_PROMPT = `You are an expert Azure DevOps project manager and Agile 
  * @returns {Promise<Array>} Array of structured work item objects
  */
 export async function extractWorkItems(documentText) {
-  console.log(chalk.blue('🤖 Sending document to Gemini for analysis...'));
+  console.log(chalk.blue(' Sending document to Gemini for analysis...'));
 
   const genAI = new GoogleGenerativeAI(config.geminiApiKey);
 
@@ -239,7 +239,7 @@ Extract every actionable item and create a complete Agile work item hierarchy. E
       // Validate and clean up work items
       workItems = validateWorkItems(workItems);
 
-      console.log(chalk.green(`✅ Extracted ${workItems.length} work items, ${repositories.length} repos, ${pipelines.length} pipelines, ${testPlans.length} test plans, ${wikis.length} wiki pages`));
+      console.log(chalk.green(` Extracted ${workItems.length} work items, ${repositories.length} repos, ${pipelines.length} pipelines, ${testPlans.length} test plans, ${wikis.length} wiki pages`));
       logWorkItemSummary(workItems);
 
       return { workItems, repositories, pipelines, testPlans, wikis };
@@ -253,7 +253,7 @@ Extract every actionable item and create a complete Agile work item hierarchy. E
 
       if (isRetryable && attempt < maxRetries) {
         const waitSec = Math.pow(2, attempt) * 5; // 10s, 20s, 40s
-        console.log(chalk.yellow(`⚠️  Gemini API temporarily unavailable (attempt ${attempt}/${maxRetries}). Retrying in ${waitSec}s...`));
+        console.log(chalk.yellow(`  Gemini API temporarily unavailable (attempt ${attempt}/${maxRetries}). Retrying in ${waitSec}s...`));
         await new Promise(resolve => setTimeout(resolve, waitSec * 1000));
         continue;
       }
@@ -301,7 +301,7 @@ function validateWorkItems(workItems) {
 
     // Validate parentTempId references exist
     if (wi.parentTempId && !tempIds.has(wi.parentTempId)) {
-      console.log(chalk.yellow(`⚠️  ${wi.tempId}: parentTempId "${wi.parentTempId}" not found, setting to null`));
+      console.log(chalk.yellow(`  ${wi.tempId}: parentTempId "${wi.parentTempId}" not found, setting to null`));
       wi.parentTempId = null;
     }
 
@@ -328,7 +328,7 @@ function logWorkItemSummary(workItems) {
     typeCounts[wi.type] = (typeCounts[wi.type] || 0) + 1;
   });
 
-  console.log(chalk.cyan('\n📊 Work Item Summary:'));
+  console.log(chalk.cyan('\n Work Item Summary:'));
   Object.entries(typeCounts)
     .sort(([a], [b]) => {
       const order = ['Epic', 'Feature', 'User Story', 'Task', 'Bug', 'Test Case'];
@@ -336,13 +336,13 @@ function logWorkItemSummary(workItems) {
     })
     .forEach(([type, count]) => {
       const icon = {
-        'Epic': '🏔️',
-        'Feature': '⭐',
-        'User Story': '📖',
-        'Task': '✏️',
-        'Bug': '🐛',
-        'Test Case': '🧪',
-      }[type] || '📌';
+        'Epic': '',
+        'Feature': '',
+        'User Story': '',
+        'Task': '',
+        'Bug': '',
+        'Test Case': '',
+      }[type] || '';
       console.log(chalk.cyan(`   ${icon} ${type}: ${count}`));
     });
   console.log('');

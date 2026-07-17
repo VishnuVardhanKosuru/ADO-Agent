@@ -99,7 +99,7 @@ function exchangeCode(code, verifier) {
         const parsed = JSON.parse(body);
         if (res.statusCode === 200) {
           const token = parsed.access_token;
-          console.log(chalk.green("   ✅ Token retrieved successfully!"));
+          console.log(chalk.green("    Token retrieved successfully!"));
 
           const tokenData = {
             "access_token": token,
@@ -144,14 +144,14 @@ function getCachedToken() {
         
         // Add 5 minutes buffer
         if (currentTime >= (expiryTime - 300000)) {
-          console.log(chalk.yellow('   ⚠️  Cached token has expired. Requesting a new one...'));
+          console.log(chalk.yellow('     Cached token has expired. Requesting a new one...'));
           return null;
         }
       }
       return data.access_token;
     }
   } catch (err) {
-    console.log(chalk.yellow('   ⚠️  Failed to read or parse cached token, will require fresh login.'));
+    console.log(chalk.yellow('     Failed to read or parse cached token, will require fresh login.'));
   }
   
   return null;

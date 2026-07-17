@@ -17,7 +17,7 @@ export class WikiAgent {
 
     let createdCount = 0;
     for (const wiki of wikis) {
-      console.log(chalk.white(`   Creating 📝 [Wiki] "${wiki.title}"...`));
+      console.log(chalk.white(`   Creating  [Wiki] "${wiki.title}"...`));
       
       await this.mcpClient.createWikiPage(
         this.project, 

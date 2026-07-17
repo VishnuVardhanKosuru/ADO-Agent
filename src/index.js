@@ -22,7 +22,7 @@ import { runAgent } from './agent.js';
 console.log(chalk.bold.cyan(`
 ╔═══════════════════════════════════════════════════════════╗
 ║                                                           ║
-║   🤖  ADO-Agent — AI-Powered Azure DevOps Automation     ║
+║     ADO-Agent — AI-Powered Azure DevOps Automation     ║
 ║                                                           ║
 ║   Converts project documents into Azure DevOps work       ║
 ║   items using Gemini AI + Azure DevOps MCP tools.         ║
@@ -75,7 +75,7 @@ for (let i = 0; i < args.length; i++) {
   if (arg === '--project' || arg === '-p') {
     project = args[++i];
     if (!project) {
-      console.error(chalk.red('❌ --project requires a value'));
+      console.error(chalk.red(' --project requires a value'));
       process.exit(1);
     }
   } else if (arg === '--debug') {
@@ -87,18 +87,18 @@ for (let i = 0; i < args.length; i++) {
 
 // ─── Validate Inputs ──────────────────────────────────────────────────
 if (!documentPath) {
-  console.error(chalk.red('❌ No document path provided. Run with --help for usage.'));
+  console.error(chalk.red(' No document path provided. Run with --help for usage.'));
   process.exit(1);
 }
 
 const resolvedPath = resolve(documentPath);
 if (!existsSync(resolvedPath)) {
-  console.error(chalk.red(`❌ File not found: ${resolvedPath}`));
+  console.error(chalk.red(` File not found: ${resolvedPath}`));
   process.exit(1);
 }
 
 if (!project) {
-  console.error(chalk.red('❌ No project specified. Use --project <name> or set ADO_PROJECT in .env'));
+  console.error(chalk.red(' No project specified. Use --project <name> or set ADO_PROJECT in .env'));
   process.exit(1);
 }
 

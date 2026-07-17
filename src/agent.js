@@ -24,35 +24,35 @@ export async function runAgent(documentPath, project) {
   try {
     // ─── Step 1: Parse Document ───────────────────────────────────────
     console.log(chalk.bold.white('\n═══════════════════════════════════════════════'));
-    console.log(chalk.bold.white('  📄 STEP 1: Parsing Document'));
+    console.log(chalk.bold.white('   STEP 1: Parsing Document'));
     console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
     let documentText = await parseDocument(documentPath);
 
     // ─── Step 1.5: Optimize Tokens ─────────────────────────────────────
     console.log(chalk.bold.white('\n═══════════════════════════════════════════════'));
-    console.log(chalk.bold.white('  🧠 STEP 1.5: Optimizing Tokens'));
+    console.log(chalk.bold.white('   STEP 1.5: Optimizing Tokens'));
     console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
     documentText = await compressDocument(documentText);
 
     // ─── Step 2: Extract Work Items via Gemini ────────────────────────
     console.log(chalk.bold.white('\n═══════════════════════════════════════════════'));
-    console.log(chalk.bold.white('  🤖 STEP 2: Extracting Work Items (Gemini)'));
+    console.log(chalk.bold.white('   STEP 2: Extracting Work Items (Gemini)'));
     console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
     const { workItems, repositories, pipelines, testPlans, wikis } = await extractWorkItems(documentText);
 
     // ─── Step 3: Connect to Azure DevOps MCP ──────────────────────────
     console.log(chalk.bold.white('\n═══════════════════════════════════════════════'));
-    console.log(chalk.bold.white('  🔌 STEP 3: Connecting to Azure DevOps'));
+    console.log(chalk.bold.white('   STEP 3: Connecting to Azure DevOps'));
     console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
     await mcpClient.connect();
 
     // ─── Step 4: Execute Sub-Agents ────────────────────────────────────
     console.log(chalk.bold.white('\n═══════════════════════════════════════════════'));
-    console.log(chalk.bold.white('  📦 STEP 4: Executing Sub-Agents'));
+    console.log(chalk.bold.white('   STEP 4: Executing Sub-Agents'));
     console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
     let artifactsCreated = 0;
@@ -74,7 +74,7 @@ export async function runAgent(documentPath, project) {
     if (artifactsCreated === 0) {
       console.log(chalk.dim('   No additional artifacts found in document.'));
     } else {
-      console.log(chalk.green(`   ✅ Triggered creation of ${artifactsCreated} artifacts via sub-agents.`));
+      console.log(chalk.green(`    Triggered creation of ${artifactsCreated} artifacts via sub-agents.`));
     }
 
     // Boards / Work Items
@@ -83,13 +83,13 @@ export async function runAgent(documentPath, project) {
     // ─── Complete ─────────────────────────────────────────────────────
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
     console.log(chalk.bold.white('\n═══════════════════════════════════════════════'));
-    console.log(chalk.bold.green(`  ✅ COMPLETE — ${boardStats.created} work items created and ${boardStats.linked} linked in ${elapsed}s`));
+    console.log(chalk.bold.green(`   COMPLETE — ${boardStats.created} work items created and ${boardStats.linked} linked in ${elapsed}s`));
     console.log(chalk.bold.white('═══════════════════════════════════════════════\n'));
 
     console.log('Done');
 
   } catch (err) {
-    console.error(chalk.bold.red(`\n❌ Agent failed: ${err.message}\n`));
+    console.error(chalk.bold.red(`\n Agent failed: ${err.message}\n`));
     if (process.env.DEBUG) {
       console.error(err.stack);
     }

@@ -21,7 +21,7 @@ Your output will be fed directly into an Azure DevOps artifact extraction pipeli
  * @returns {Promise<string>} The dense, compressed text
  */
 export async function compressDocument(rawText) {
-  console.log(chalk.blue('🤖 Sending document to Token Optimizer Agent...'));
+  console.log(chalk.blue(' Sending document to Token Optimizer Agent...'));
 
   const genAI = new GoogleGenerativeAI(config.geminiApiKey);
 
@@ -46,15 +46,15 @@ export async function compressDocument(rawText) {
       const originalTokens = rawText.split(/\s+/).length;
       const newTokens = text.split(/\s+/).length;
       
-      console.log(chalk.green(`   ✅ Optimization complete. Reduced words from ~${originalTokens} to ~${newTokens}.`));
+      console.log(chalk.green(`    Optimization complete. Reduced words from ~${originalTokens} to ~${newTokens}.`));
       
       return text;
     } catch (err) {
       if (attempt < maxRetries) {
-        console.log(chalk.yellow(`   ⚠️  Optimizer failed (attempt ${attempt}/${maxRetries}): ${err.message}. Retrying...`));
+        console.log(chalk.yellow(`     Optimizer failed (attempt ${attempt}/${maxRetries}): ${err.message}. Retrying...`));
         await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
       } else {
-        console.log(chalk.red(`   ❌ Token Optimizer failed: ${err.message}. Falling back to original document text.`));
+        console.log(chalk.red(`    Token Optimizer failed: ${err.message}. Falling back to original document text.`));
         return rawText; // Fallback to raw text if compression fails completely
       }
     }

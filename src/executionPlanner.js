@@ -21,7 +21,7 @@ const TYPE_ORDER = {
  * @returns {{ createOps: Array, linkOps: Array }} Ordered execution plan
  */
 export function buildExecutionPlan(workItems) {
-  console.log(chalk.blue('📋 Building execution plan...'));
+  console.log(chalk.blue(' Building execution plan...'));
 
   // Build a lookup map
   const itemMap = new Map();
@@ -74,7 +74,7 @@ export function buildExecutionPlan(workItems) {
   // Handle any orphaned items not reached by BFS
   workItems.forEach(wi => {
     if (!visited.has(wi.tempId)) {
-      console.log(chalk.yellow(`⚠️  Orphaned work item: ${wi.tempId} (${wi.title}) — adding to plan`));
+      console.log(chalk.yellow(`  Orphaned work item: ${wi.tempId} (${wi.title}) — adding to plan`));
       sorted.push(wi.tempId);
     }
   });
@@ -108,7 +108,7 @@ export function buildExecutionPlan(workItems) {
     }
   });
 
-  console.log(chalk.green(`✅ Execution plan built: ${createOps.length} items to create, ${linkOps.length} links to set`));
+  console.log(chalk.green(` Execution plan built: ${createOps.length} items to create, ${linkOps.length} links to set`));
   logExecutionPlan(createOps);
 
   return { createOps, linkOps };
@@ -161,7 +161,7 @@ function buildFields(wi) {
  * Logs the execution plan in a readable format.
  */
 function logExecutionPlan(createOps) {
-  console.log(chalk.cyan('\n🗂️  Execution Order:'));
+  console.log(chalk.cyan('\n  Execution Order:'));
   createOps.forEach(op => {
     const indent = getIndentByType(op.type);
     const icon = getIconByType(op.type);
@@ -185,12 +185,12 @@ function getIndentByType(type) {
 
 function getIconByType(type) {
   const icons = {
-    'Epic': '🏔️',
-    'Feature': '⭐',
-    'User Story': '📖',
-    'Task': '✏️',
-    'Bug': '🐛',
-    'Test Case': '🧪',
+    'Epic': '',
+    'Feature': '',
+    'User Story': '',
+    'Task': '',
+    'Bug': '',
+    'Test Case': '',
   };
-  return icons[type] || '📌';
+  return icons[type] || '';
 }

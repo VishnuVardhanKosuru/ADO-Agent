@@ -20,7 +20,7 @@ export class AdoMcpClient {
    * Connect to the Remote Azure DevOps MCP server.
    */
   async connect() {
-    console.log(chalk.blue('🔌 Connecting to Azure DevOps Remote MCP server...'));
+    console.log(chalk.blue(' Connecting to Azure DevOps Remote MCP server...'));
 
     const token = await getAccessToken(config);
     const mcpUrl = new URL(config.mcpServerUrl);
@@ -43,7 +43,7 @@ export class AdoMcpClient {
     // Discover available tools
     const toolsResult = await this.client.listTools();
     this.availableTools = toolsResult.tools || [];
-    console.log(chalk.green(`✅ Connected to MCP server (${this.availableTools.length} tools available)`));
+    console.log(chalk.green(` Connected to MCP server (${this.availableTools.length} tools available)`));
 
     // Log available work item tools
     const witTools = this.availableTools
@@ -66,6 +66,7 @@ export class AdoMcpClient {
   async callTool(toolName, args, retries = 3) {
     for (let attempt = 1; attempt <= retries; attempt++) {
       try {
+        console.log(chalk.magenta(`[MCP] Executing Tool: ${toolName}`));
         const result = await this.client.callTool({
           name: toolName,
           arguments: args,
@@ -80,7 +81,7 @@ export class AdoMcpClient {
       } catch (err) {
         if (attempt < retries) {
           console.log(
-            chalk.yellow(`⚠️  Tool call "${toolName}" failed (attempt ${attempt}/${retries}): ${err.message}`)
+            chalk.yellow(`  Tool call "${toolName}" failed (attempt ${attempt}/${retries}): ${err.message}`)
           );
           // Exponential backoff: 1s, 2s, 4s
           await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt - 1)));
@@ -141,7 +142,7 @@ export class AdoMcpClient {
 
         // 1. Handle Unknown Identity error
         if (errMsg.includes('unknown identity') && currentFieldsObj['System.AssignedTo']) {
-          console.log(chalk.yellow(`   ⚠️  Identity '${currentFieldsObj['System.AssignedTo']}' not found in ADO. Retrying without assignment.`));
+          console.log(chalk.yellow(`     Identity '${currentFieldsObj['System.AssignedTo']}' not found in ADO. Retrying without assignment.`));
           delete currentFieldsObj['System.AssignedTo'];
           attempt--; // Don't count this against our max retries
           continue;
@@ -158,7 +159,7 @@ export class AdoMcpClient {
           };
           
           if (typeMap[currentType]) {
-            console.log(chalk.yellow(`   ⚠️  Type '${currentType}' not allowed in this project. Falling back to '${typeMap[currentType]}'.`));
+            console.log(chalk.yellow(`     Type '${currentType}' not allowed in this project. Falling back to '${typeMap[currentType]}'.`));
             currentType = typeMap[currentType];
             attempt--; // Don't count against max retries
             continue;
@@ -283,7 +284,7 @@ export class AdoMcpClient {
       if (this.client) {
         await this.client.close();
       }
-      console.log(chalk.dim('🔌 Disconnected from MCP server'));
+      console.log(chalk.dim(' Disconnected from MCP server'));
     } catch {
       // Ignore disconnect errors
     }
@@ -322,12 +323,12 @@ export class AdoMcpClient {
         repositoryId: repoGuid,
         repositoryName: targetRepoName
       }, 1);
-      console.log(chalk.green(`   ✅ Created Pipeline "${name}"`));
+      console.log(chalk.green(`    Created Pipeline "${name}"`));
     } catch (err) {
       if (err.message.includes('already exists')) {
-        console.log(chalk.green(`   ✅ Pipeline "${name}" already exists.`));
+        console.log(chalk.green(`    Pipeline "${name}" already exists.`));
       } else {
-        console.log(chalk.yellow(`   ⚠️  Pipeline creation failed or needs manual config: ${err.message}`));
+        console.log(chalk.yellow(`     Pipeline creation failed or needs manual config: ${err.message}`));
       }
     }
   }
@@ -418,7 +419,7 @@ export class AdoMcpClient {
       const data = await this._adoFetch(url, { method: 'GET' });
       return data.id || null;
     } catch (err) {
-      console.log(chalk.yellow(`   ⚠️  Repository lookup failed for "${repoName}": ${err.message}`));
+      console.log(chalk.yellow(`     Repository lookup failed for "${repoName}": ${err.message}`));
       return null;
     }
   }
@@ -435,7 +436,7 @@ export class AdoMcpClient {
       
       await this.callTool('testplan_create_test_plan', args, 1);
     } catch (err) {
-      console.log(chalk.yellow(`   ⚠️  Test plan creation failed: ${err.message}`));
+      console.log(chalk.yellow(`     Test plan creation failed: ${err.message}`));
     }
   }
 
@@ -457,14 +458,14 @@ export class AdoMcpClient {
         body: JSON.stringify({ name: name })
       });
 
-      console.log(chalk.green(`   ✅ Created Repository "${name}"`));
+      console.log(chalk.green(`    Created Repository "${name}"`));
       return data.id || null;
     } catch (err) {
       if (err.message.includes('already exists') || err.message.includes('409')) {
-        console.log(chalk.green(`   ✅ Repository "${name}" already exists.`));
+        console.log(chalk.green(`    Repository "${name}" already exists.`));
         return await this.resolveRepositoryId(project, name);
       }
-      console.log(chalk.yellow(`   ⚠️  Repository creation failed: ${err.message}`));
+      console.log(chalk.yellow(`     Repository creation failed: ${err.message}`));
       return null;
     }
   }
@@ -492,12 +493,12 @@ export class AdoMcpClient {
         body: JSON.stringify({ content: content })
       });
 
-      console.log(chalk.green(`   ✅ Created Wiki page "${title}"`));
+      console.log(chalk.green(`    Created Wiki page "${title}"`));
     } catch (err) {
       if (err.message.includes('409') || err.message.includes('already exists')) {
-        console.log(chalk.green(`   ✅ Wiki page "${title}" already exists.`));
+        console.log(chalk.green(`    Wiki page "${title}" already exists.`));
       } else {
-        console.log(chalk.yellow(`   ⚠️  Wiki page creation failed: ${err.message}`));
+        console.log(chalk.yellow(`     Wiki page creation failed: ${err.message}`));
       }
     }
   }

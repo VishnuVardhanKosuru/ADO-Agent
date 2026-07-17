@@ -17,7 +17,7 @@ export class TestPlanAgent {
 
     let createdCount = 0;
     for (const tp of testPlans) {
-      console.log(chalk.white(`   Creating 🧪 [Test Plan] "${tp.name}"...`));
+      console.log(chalk.white(`   Creating  [Test Plan] "${tp.name}"...`));
       
       await this.mcpClient.createTestPlan(
         this.project, 
